@@ -124,10 +124,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <main class="wrap">
  <section id="v-home">
   <div id="endBox"></div>
-  <div class="card hide" id="notifCard"><div class="row"><span class="sp">فعّل تنبيه الجوال عند إضافة مصروف</span><button class="btn sm dk" id="notifBtn">تفعيل التنبيهات</button></div><div class="note" id="notifNote"></div>
-   <div id="pushBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><b>تنبيه حتى والتطبيق مقفل</b>
-    <p class="note" style="margin:4px 0 8px">اشترك مرة واحدة في قناة الرحلة على موقع ntfy (مجاني وبدون حساب): افتح الرابط، اضغط «Subscribe» ثم فعّل الإشعارات. على الآيفون أضف صفحة ntfy للشاشة الرئيسية أولًا.</p>
-    <div class="row"><a class="btn sm dk" id="ntfyLink" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">فتح قناة التنبيهات</a><button class="btn sm" id="pushDone">تم، أخفِ هذا</button></div></div></div>
+  <div class="card hide" id="notifCard"><div class="row"><span class="sp">فعّل تنبيه الجوال عند إضافة مصروف</span><button class="btn sm dk" id="notifBtn">تفعيل التنبيهات</button></div><div class="note" id="notifNote"></div></div>
   <h2>أرصدة الأعضاء</h2>
   <div class="card"><table><thead><tr><th>العضو</th><th class="n">دفع</th><th class="n">نصيبه</th><th class="n">الصافي</th></tr></thead><tbody id="balBody"></tbody></table>
    <p class="note" style="margin:8px 0 0">الصافي الموجب: له مبلغ عند الآخرين. السالب: عليه أن يحوّل.</p></div>
@@ -457,15 +454,7 @@ function notify(text){bar(text);try{navigator.vibrate&&navigator.vibrate(120)}ca
 route();render();
 (async()=>{
  if(token){try{const r=await fetch(API,{headers:hdr()});const j=r.ok?await r.json():null;S.admin=!!j?.permissions?.push;if(!S.admin){bar('مفتاح المشرف غير صالح على هذا الجهاز');}}catch(e){S.admin=true}}
- $('ntfyLink').href=NTFY+'/'+TOPIC;
- if(!S.admin){
-  const canAsk='Notification' in window&&Notification.permission==='default';
-  $('notifBtn').classList.toggle('hide',!canAsk);
-  if(!canAsk)$('notifCard').querySelector('.row').classList.add('hide');
-  if(canAsk||ls.get('trip-push-done')!=='1')$('notifCard').classList.remove('hide');
-  if(ls.get('trip-push-done')==='1')$('pushBox').classList.add('hide');
-  $('pushDone').onclick=()=>{ls.set('trip-push-done','1');$('pushBox').classList.add('hide');if(!canAsk||Notification.permission!=='default')$('notifCard').classList.add('hide')};
- }
+ if(!S.admin&&'Notification' in window&&Notification.permission==='default')$('notifCard').classList.remove('hide');
  render();
  let fails=0,limited=false,live=false;
  const status=()=>$('hState').textContent=live?'متصل · تحديث فوري':'متصل · يتحدث تلقائيًا';
