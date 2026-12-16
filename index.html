@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مصاريف رحلة مكة والمدينة</title>
+<title>حملة البر والمكشات 1448</title>
 <meta name="claude:search" content="تطبيق جوال عربي لتقسيم مصاريف رحلة برية بين أربعة أشخاص بنسب ثابتة، يتحدث لحظيًا عند كل الأعضاء. المشرف يضيف المصاريف ويعدّلها ويعلّم التحويلات، والبقية يشاهدون اللوحة والتسوية وسجل النشاط. يشبه تطبيقات تقسيم الفواتير مثل Splitwise، بألوان أسود وذهبي.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14161a">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
@@ -24,6 +24,9 @@ header{background:var(--dark);color:#f4efe2;padding:18px 16px 0}
 header .wrap{padding:0}
 h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:0 0 4px;font-weight:700}
 header p{margin:0;color:#c8c2b3;font-size:14px}
+.top{margin-bottom:12px}
+header h1{text-align:center}.dua{text-align:center}
+.banner{display:block;width:min(100%,340px);height:auto;margin:0 auto 14px;border-radius:18px;box-shadow:0 8px 28px #0007}
 .dua{color:var(--gold)!important;font-size:17px!important;font-weight:700;margin-top:2px!important}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid #3a3e45;background:#1f2227;color:#f4efe2;display:grid;place-items:center;padding:0}
 .ib svg{width:22px;height:22px}
@@ -112,9 +115,11 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <div id="bar" role="status" aria-live="polite"></div>
 <header>
  <div class="wrap">
-  <div class="row"><h1 class="sp">رحلة مكة والمدينة</h1><span id="role" class="badge">عرض</span>
+  <div class="row top"><span id="role" class="badge">عرض</span><span class="sp"></span>
    <button class="ib" id="refBtn" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
    <button class="ib" id="thBtn" aria-label="الوضع الفاتح أو الداكن"><svg id="thIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></svg></button></div>
+  <img class="banner" src="banner.jpg" width="800" height="800" alt="حملة البر والمكشات: بر، مكشات، مكة، المدينة">
+  <h1>حملة البر والمكشات 1448</h1>
   <p class="dua">تقبّل الله طاعتكم</p>
   <svg class="road" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true">
    <path d="M590 40 C520 18 440 58 300 40 S120 22 12 44" fill="none" stroke="#3a3e45" stroke-width="10" stroke-linecap="round"/>
@@ -254,7 +259,7 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const OWNER='1bu-jana',REPO='makkah-trip',BR='data',FILE='data.json';
 const NTFY='https://ntfy.sh',TOPIC='makkah-trip-d34x83g6kak0crnzp25iy07a';
 const VIEW_URL=location.origin+location.pathname;
-function publish(t){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'مصاريف الرحلة',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag']})}).catch(()=>{})}catch(e){}}
+function publish(t){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'حملة البر والمكشات 1448',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag']})}).catch(()=>{})}catch(e){}}
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const EMPTY=()=>({exps:[],log:[],done:{},pays:[],meta:{}});
 // completed transfers; older versions kept them as done["from_to_amount"]
@@ -362,7 +367,7 @@ function render(){
 
 function summaryText(){
  const b=B(),tot=S.d.exps.reduce((s,e)=>s+H(e),0),P=PAYS();
- let s=`ملخص رحلة مكة والمدينة\nالإجمالي: ${sar(tot)}\n\n`;
+ let s=`ملخص حملة البر والمكشات 1448\nالإجمالي: ${sar(tot)}\n\n`;
  M.forEach(m=>{const x=b[m.k];s+=`${m.n}: دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
  const T=settle(b);s+='\nالتحويلات المتبقية:\n'+(T.length?T.map(t=>`${NM[t.from]} يحوّل إلى ${NM[t.to]}: ${sar(t.a)}`).join('\n'):'لا توجد');
  if(P.length)s+='\n\nتحويلات مكتملة:\n'+P.map(p=>`${NM[p.from]} حوّل إلى ${NM[p.to]}: ${sar(p.a)} ✓`).join('\n');
@@ -379,10 +384,10 @@ function csvText(){
 }
 function showText(text,title){$('tTitle').textContent=title||'انسخ النص';$('tText').textContent=text;$('tdlg').showModal()}
 async function copy(text,title){try{await navigator.clipboard.writeText(text);bar('تم النسخ')}catch(e){showText(text,title)}}
-function exportCsv(){const u=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='رحلة-مكة-المدينة.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function exportCsv(){const u=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='حملة-البر-والمكشات-1448.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function exportPdf(){
  const ex=S.d.exps,b=B(),tot=ex.reduce((s,e)=>s+H(e),0);
- $('print').innerHTML=`<h1>ملخص رحلة مكة والمدينة</h1><p>الإجمالي: ${sar(tot)} · ${ex.length} مصروف · ${esc(dt(Date.now()))}${ended()?' · الرحلة منتهية':''}</p>
+ $('print').innerHTML=`<h1>ملخص حملة البر والمكشات 1448</h1><p>الإجمالي: ${sar(tot)} · ${ex.length} مصروف · ${esc(dt(Date.now()))}${ended()?' · الرحلة منتهية':''}</p>
  <h2>الأرصدة</h2><table><tr><th>العضو</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
  <h2>التحويلات</h2><table><tr><th>من</th><th>إلى</th><th>المبلغ</th><th>الحالة</th></tr>${settle(b).map(t=>`<tr><td>${esc(NM[t.from])}</td><td>${esc(NM[t.to])}</td><td>${sar(t.a)}</td><td>بانتظار</td></tr>`).join('')}${PAYS().map(p=>`<tr><td>${esc(NM[p.from])}</td><td>${esc(NM[p.to])}</td><td>${sar(p.a)}</td><td>تم</td></tr>`).join('')}</table>
  <h2>المصاريف</h2><table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>من دفع</th><th>المبلغ</th></tr>${ex.slice().sort((a,b)=>a.ts-b.ts).map(e=>`<tr><td>${esc(dt(e.ts))}</td><td>${esc((CT[e.cat]||CT.other).n)}</td><td>${esc(e.note||'')}</td><td>${esc(NM[e.payer]||'')}</td><td>${sar(H(e))}</td></tr>`).join('')}</table>`;
@@ -441,7 +446,7 @@ document.addEventListener('click',async ev=>{
  if(t.id==='csvBtn'||t.id==='csvBtn2')return exportCsv();
  if(t.id==='pdfBtn'||t.id==='pdfBtn2')return exportPdf();
  if(t.id==='copyBtn'||t.id==='copyBtn2')return copy(summaryText(),'ملخص الرحلة');
- if(t.id==='shareBtn'){const url=location.origin+location.pathname,txt='رابط مصاريف رحلة مكة والمدينة (للعرض، يتحدث تلقائيًا):\n'+url;return copy(txt,'رابط العرض')}
+ if(t.id==='shareBtn'){const url=location.origin+location.pathname,txt='رابط مصاريف حملة البر والمكشات 1448 (للعرض، يتحدث تلقائيًا):\n'+url;return copy(txt,'رابط العرض')}
  if(t.id==='endBtn'){const on=!ended();return ask(on?'إنهاء الرحلة؟':'إعادة فتح الرحلة؟',on?'ستُقفل المصاريف ويظهر الملخص النهائي للجميع.':'سيُسمح بإضافة المصاريف وتعديلها من جديد.',()=>run(d=>{d.meta={ended:on,at:Date.now()}},on?'أنهى الرحلة وأقفل المصاريف':'أعاد فتح الرحلة',on?'انتهت الرحلة':'أُعيد فتح الرحلة'))}
  if(t.id==='notifBtn'){try{const p=await Notification.requestPermission();$('notifNote').textContent=p==='granted'?'تم التفعيل. يصلك التنبيه ما دام التطبيق مفتوحًا أو في الخلفية.':'لم يُسمح بالتنبيهات؛ التحديث يظهر داخل التطبيق فقط.';if(p==='granted')$('notifBtn').classList.add('hide')}catch(x){$('notifNote').textContent='التنبيهات غير مدعومة في هذا المتصفح؛ التحديث يظهر داخل التطبيق فقط. على الآيفون: أضف التطبيق للشاشة الرئيسية أولًا.'}}
 });
@@ -467,7 +472,7 @@ $('sCopy').onclick=()=>copy($('sLink').textContent,'رابط المشرف');
 let swReg=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{});
 function notify(text){bar(text);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
- try{if(window.Notification&&Notification.permission==='granted'){if(swReg)swReg.showNotification('مصاريف الرحلة',{body:text,icon:'icon-192.png',lang:'ar',dir:'rtl'});else new Notification('مصاريف الرحلة',{body:text})}}catch(e){}}
+ try{if(window.Notification&&Notification.permission==='granted'){if(swReg)swReg.showNotification('حملة البر والمكشات 1448',{body:text,icon:'icon-192.png',lang:'ar',dir:'rtl'});else new Notification('حملة البر والمكشات 1448',{body:text})}}catch(e){}}
 
 /* theme + refresh */
 const SUN='<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
