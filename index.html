@@ -250,7 +250,7 @@ const NM=Object.fromEntries(M.map(m=>[m.k,m.n]));
 const CT=Object.fromEntries(CATS.map(c=>[c.k,c]));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const money=h=>(h/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const money=h=>(h/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const sar=h=>money(h)+' ر.س';
 const H=e=>Math.round(Number(e.amount)*100)||0;
 const dt=ts=>{try{return new Date(ts).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return new Date(ts).toLocaleString()}};
