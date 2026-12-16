@@ -215,7 +215,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <script>
 {
 /*CALC*/
-const M=[{k:'mahdi',n:'أبو مهدي',p:30},{k:'jana',n:'أبو جنى',p:30},{k:'hussein',n:'أبو حسين',p:20},{k:'musa',n:'أبو موسى',p:20}];
+const M=[{k:'jana',n:'أبو جنى',p:30},{k:'mahdi',n:'أبو مهدي',p:30},{k:'hussein',n:'أبو حسين',p:20},{k:'musa',n:'أبو موسى',p:20}];
 const keysOf=()=>M.map(m=>m.k);
 function sharesOf(e){
  const def={};M.forEach(m=>def[m.k]=m.p);
@@ -259,7 +259,7 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const OWNER='1bu-jana',REPO='makkah-trip',BR='data',FILE='data.json';
 const NTFY='https://ntfy.sh',TOPIC='makkah-trip-d34x83g6kak0crnzp25iy07a';
 const VIEW_URL=location.origin+location.pathname;
-function publish(t){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'حملة البر والمكشات 1448',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag']})}).catch(()=>{})}catch(e){}}
+function publish(t,c){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'حملة البر والمكشات 1448',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag','sha-'+c]})}).catch(()=>{})}catch(e){}}
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const EMPTY=()=>({exps:[],log:[],done:{},pays:[],meta:{}});
 // completed transfers; older versions kept them as done["from_to_amount"]
@@ -278,13 +278,21 @@ let lastSeen=Number(ls.get('trip-seen'))||0;
 const isAdm=()=>S.admin&&!S.preview;
 const ended=()=>!!S.d.meta.ended;
 
-async function pull(bust){
- const r=await fetch(`${API}/contents/${FILE}?ref=${BR}`+(bust?'&t='+Date.now():''),{cache:'no-cache',headers:hdr()});
+// Reading: GitHub API (ETag, 304s are free) -> if limited, a fixed per-save address on raw.githubusercontent.com (no limit, never stale)
+const RAW=`https://raw.githubusercontent.com/${OWNER}/${REPO}/`;
+let lastTxt=null;
+function loadTxt(txt){if(!txt||txt===lastTxt)return;let d;try{d=JSON.parse(txt)}catch(e){return}lastTxt=txt;ls.set('trip-cache',txt);apply(d)}
+async function pull(){
+ const r=await fetch(`${API}/contents/${FILE}?ref=${BR}`,{cache:'no-cache',headers:hdr()});
  if(r.status===404){if(!S.loaded)apply(EMPTY());return}
  if(!r.ok)throw r.status;
- const j=await r.json();
- if(j.sha===sha)return;
- sha=j.sha;apply(JSON.parse(dec(j.content)));
+ const j=await r.json();sha=j.sha;loadTxt(dec(j.content));
+}
+async function bySha(c){const r=await fetch(RAW+c+'/'+FILE);if(!r.ok)throw r.status;loadTxt(await r.text())}
+const shaOf=m=>((m&&m.tags)||[]).map(t=>String(t)).find(t=>/^sha-[0-9a-f]{40}$/.test(t))?.slice(4);
+async function fallback(){
+ try{const r=await fetch(`${NTFY}/${TOPIC}/json?poll=1&since=12h`);if(r.ok){const ms=(await r.text()).split('\n').map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message');const c=shaOf(ms[ms.length-1]);if(c){await bySha(c);return}}}catch(e){}
+ const r=await fetch(RAW+BR+'/'+FILE);if(r.ok)loadTxt(await r.text());else throw r.status;
 }
 function apply(d){
  d={...EMPTY(),...d};
@@ -311,7 +319,7 @@ async function commit(fn,logText){
   d.log.unshift({t:'أبو جنى '+logText,ts:Date.now()});d.log=d.log.slice(0,300);
   const body={message:logText.slice(0,70),content:enc(JSON.stringify(d,null,1)),branch:BR};if(sha)body.sha=sha;
   const r=await fetch(`${API}/contents/${FILE}`,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(r.ok){const j=await r.json();sha=j.content.sha;S.d=d;render();publish(logText);return}
+  if(r.ok){const j=await r.json();sha=j.content.sha;lastTxt=JSON.stringify(d,null,1);ls.set('trip-cache',lastTxt);S.d=d;render();publish(logText,j.commit&&j.commit.sha);return}
   if(r.status===409||r.status===422){sha=null;continue}
   throw r.status;
  }
@@ -481,7 +489,9 @@ theme(ls.get('trip-theme'));
 $('thBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';ls.set('trip-theme',n);theme(n)};
 $('refBtn').onclick=()=>{$('refBtn').classList.add('spin');location.reload()};
 /* start */
-route();render();
+route();
+{const c=ls.get('trip-cache');if(c)loadTxt(c)}
+render();
 (async()=>{
  if(token){try{const r=await fetch(API,{headers:hdr()});const j=r.ok?await r.json():null;S.admin=!!j?.permissions?.push;if(!S.admin){bar('مفتاح المشرف غير صالح على هذا الجهاز');}}catch(e){S.admin=true}}
  if(!S.admin&&'Notification' in window&&Notification.permission==='default')$('notifCard').classList.remove('hide');
@@ -489,22 +499,23 @@ route();render();
  let fails=0,limited=false,live=false;
  const status=()=>$('hState').textContent=live?'متصل · تحديث فوري':'متصل · يتحدث تلقائيًا';
  // instant updates: a signal through ntfy, then fetch fresh data from GitHub (bypassing the cache)
- const fresh=async()=>{const before=sha;try{await pull(true)}catch(e){}if(sha===before)setTimeout(()=>pull(true).catch(()=>{}),3000)};
+ const get=async()=>{try{await pull();limited=false}catch(e){if(e===403||e===429)limited=true;await fallback()}};
+ const fresh=async m=>{const c=shaOf(m);try{if(c)await bySha(c);else await get()}catch(e){setTimeout(()=>get().catch(()=>{}),3000)}};
  if(!S.admin&&'EventSource' in window){
   try{const es=new EventSource(NTFY+'/'+TOPIC+'/sse');
    es.onopen=()=>{live=true;status()};
    es.onerror=()=>{live=false};
-   es.onmessage=ev=>{let m=null;try{m=JSON.parse(ev.data)}catch(e){}if(m&&m.event==='message')fresh()};
+   es.onmessage=ev=>{let m=null;try{m=JSON.parse(ev.data)}catch(e){}if(m&&m.event==='message')fresh(m)};
   }catch(e){}
  }
  const tick=async()=>{
-  try{await pull();fails=0;limited=false;status()}
-  catch(e){fails++;if(e===403||e===429){limited=true;$('hState').textContent='ضغط على الخادم، التحديث أبطأ قليلًا'}else if(fails>1)$('hState').textContent='لا يوجد اتصال — نحاول مجددًا'}
+  try{await get();fails=0;status()}
+  catch(e){fails++;if(fails>1)$('hState').textContent=lastTxt?'لا يوجد اتصال — تعرض آخر بيانات محفوظة':'لا يوجد اتصال — نحاول مجددًا'}
   const base=document.hidden?30000:S.admin?15000:live?20000:8000;
   setTimeout(tick,limited?60000:base);
  };
  tick();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)get().catch(()=>{})});
 })();
 }
 </script>
