@@ -213,10 +213,11 @@ function sharesOf(e){
  parts.slice().sort((a,b)=>b.r-a.r).forEach(x=>{if(rem>0){x.f++;rem--}});
  const o={};M.forEach(m=>o[m.k]=0);parts.forEach(x=>o[x.k]=x.f);return o;
 }
-function balances(exps){
- const b={};M.forEach(m=>b[m.k]={paid:0,share:0,net:0});
+function balances(exps,pays){
+ const b={};M.forEach(m=>b[m.k]={paid:0,share:0,net:0,sent:0,recv:0});
  exps.forEach(e=>{if(b[e.payer])b[e.payer].paid+=Math.round(Number(e.amount)*100)||0;const s=sharesOf(e);for(const k in s)b[k].share+=s[k]});
- M.forEach(m=>b[m.k].net=b[m.k].paid-b[m.k].share);return b;
+ (pays||[]).forEach(p=>{const a=Math.round(Number(p.a))||0;if(b[p.from]&&b[p.to]&&a>0){b[p.from].sent+=a;b[p.to].recv+=a}});
+ M.forEach(m=>b[m.k].net=b[m.k].paid-b[m.k].share+b[m.k].sent-b[m.k].recv);return b;
 }
 function settle(b){
  let d=[],c=[];
@@ -245,7 +246,12 @@ const NTFY='https://ntfy.sh',TOPIC='makkah-trip-d34x83g6kak0crnzp25iy07a';
 const VIEW_URL=location.origin+location.pathname;
 function publish(t){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'مصاريف الرحلة',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag']})}).catch(()=>{})}catch(e){}}
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
-const EMPTY=()=>({exps:[],log:[],done:{},meta:{}});
+const EMPTY=()=>({exps:[],log:[],done:{},pays:[],meta:{}});
+// completed transfers; older versions kept them as done["from_to_amount"]
+const paysOf=d=>(d.pays||[]).concat(Object.keys(d.done||{}).map(k=>{const [from,to,a]=k.split('_');return{id:'L'+k,from,to,a:Number(a),ts:Number(d.done[k])||0}}).filter(p=>NM[p.from]&&NM[p.to]&&p.a>0));
+const PAYS=()=>paysOf(S.d);
+const B=()=>balances(S.d.exps,PAYS());
+const migrate=d=>{if(d.done&&Object.keys(d.done).length){d.pays=paysOf(d).map(p=>p.id[0]==='L'?{...p,id:'p'+p.ts.toString(36)+Math.random().toString(36).slice(2,5)}:p);d.done={}}d.pays=d.pays||[]};
 let token=null,sha=null;
 {const m=location.hash.match(/admin=([A-Za-z0-9_]+)/);if(m){token=m[1];ls.set('trip-admin',token);history.replaceState(null,'',location.pathname+location.search+'#home')}else token=ls.get('trip-admin')}
 const hdr=()=>({Accept:'application/vnd.github+json',...(token?{Authorization:'Bearer '+token}:{})});
@@ -286,7 +292,7 @@ async function commit(fn,logText){
  if(!token)throw 'noauth';
  for(let i=0;i<3;i++){
   try{await pull()}catch(e){}
-  const d=JSON.parse(JSON.stringify(S.d));fn(d);
+  const d=JSON.parse(JSON.stringify(S.d));migrate(d);fn(d);
   d.log.unshift({t:'أبو جنى '+logText,ts:Date.now()});d.log=d.log.slice(0,300);
   const body={message:logText.slice(0,70),content:enc(JSON.stringify(d,null,1)),branch:BR};if(sha)body.sha=sha;
   const r=await fetch(`${API}/contents/${FILE}`,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -314,7 +320,7 @@ const tk=t=>t.from+'_'+t.to+'_'+t.a;
 const waMsg=t=>`السلام عليكم يا ${NM[t.from]}، المطلوب منك للرحلة ${money(t.a)} ر.س، التحويل لـ ${NM[t.to]}`;
 
 function render(){
- const ex=S.d.exps,b=balances(ex),tot=ex.reduce((s,e)=>s+H(e),0),done=S.d.done||{};
+ const ex=S.d.exps,b=B(),tot=ex.reduce((s,e)=>s+H(e),0),P=PAYS();
  $('hTotal').textContent=sar(tot);
  $('hCount').textContent=ex.length?ex.length+' مصروف':'لا توجد مصاريف بعد';
  $('role').textContent=isAdm()?'المشرف':'عرض فقط';
@@ -323,7 +329,7 @@ function render(){
  $('memberTools').classList.toggle('hide',isAdm());
  $('endBtn').textContent=ended()?'إعادة فتح الرحلة':'إنهاء الرحلة';
  $('endBtn').className='btn '+(ended()?'':'red');
- $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)} <span class="note">${m.p}%</span></td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
+ $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)} <span class="note">${m.p}%</span>${x.sent?`<br><span class="note">حوّل ${money(x.sent)}</span>`:''}${x.recv?`<br><span class="note">استلم ${money(x.recv)}</span>`:''}</td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
  const bc=CATS.map(c=>({...c,v:ex.filter(e=>(CT[e.cat]?e.cat:'other')===c.k).reduce((s,e)=>s+H(e),0)})).filter(c=>c.v>0);
  let a=-Math.PI/2,svg='';
  if(!tot)svg='<circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" stroke-width="24"/>';
@@ -335,38 +341,40 @@ function render(){
  $('recent').innerHTML=sorted.length?sorted.slice(0,5).map(e=>expRow(e,false)).join('')+(sorted.length>5?'<p style="text-align:center;margin:8px 0 0"><a href="#list">عرض الكل</a></p>':''):`<p class="empty">${isAdm()?'اضغط «+ مصروف» لإضافة أول مصروف.':'لم يُضف المشرف أي مصروف بعد.'}</p>`;
  $('all').innerHTML=sorted.length?sorted.map(e=>expRow(e,true)).join(''):'<p class="empty">لا توجد مصاريف.</p>';
  const T=settle(b);S.T=T;
- $('trs').innerHTML=T.length?T.map((t,i)=>{const ok=!!done[tk(t)],ph=S.phones[t.from];
-  return `<div class="tr ${ok?'done':''}"><div class="who">${esc(NM[t.from])} يحوّل <b>${sar(t.a)}</b> إلى ${esc(NM[t.to])}</div><div>${isAdm()?`<button class="btn sm ${ok?'dk':''}" data-tg="${i}">${ok?'تم ✓':'تعليم «تم»'}</button>`:`<span class="st ${ok?'ok':'wait'}">${ok?'تم التحويل':'بانتظار التحويل'}</span>`}</div>
-  ${isAdm()&&!ok?`<div class="wa-box">${ph?`<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(waMsg(t))}">تذكير عبر واتساب</a>`:`<button class="btn sm" data-ph="1">أضف رقم ${esc(NM[t.from])} للتذكير</button>`}<button class="btn sm" data-cp="${i}">نسخ الرسالة</button></div>`:''}</div>`}).join(''):`<p class="empty">${tot?'الجميع متساوون، لا حاجة لتحويلات.':'لا توجد مصاريف بعد.'}</p>`;
- $('endBox').innerHTML=ended()?`<div class="card lock"><h3>انتهت الرحلة — الملخص النهائي</h3><p style="margin:0 0 8px;color:#c8c2b3">أُقفلت المصاريف ${S.d.meta.at?'في '+esc(dt(S.d.meta.at)):''}. الإجمالي ${sar(tot)}.</p>${M.map(m=>{const x=b[m.k];return `<div class="row" style="padding:4px 0"><span class="sp">${esc(m.n)}</span><b style="color:${x.net<0?'#f08a72':x.net>0?'#5fc79a':'#eee'}">${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}</b></div>`}).join('')}${T.length?'<p style="margin:8px 0 0;color:#c8c2b3">'+T.map(t=>esc(NM[t.from])+' يحوّل إلى '+esc(NM[t.to])+': '+sar(t.a)+(done[tk(t)]?' ✓':'')).join('<br>')+'</p>':''}</div>`:'';
+ $('trs').innerHTML=(T.length?T.map((t,i)=>{const ph=S.phones[t.from];
+  return `<div class="tr"><div class="who">${esc(NM[t.from])} يحوّل <b>${sar(t.a)}</b> إلى ${esc(NM[t.to])}</div><div>${isAdm()?`<button class="btn sm" data-tg="${i}">تعليم «تم»</button>`:`<span class="st wait">بانتظار التحويل</span>`}</div>
+  ${isAdm()?`<div class="wa-box">${ph?`<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(ph)}?text=${encodeURIComponent(waMsg(t))}">تذكير عبر واتساب</a>`:`<button class="btn sm" data-ph="1">أضف رقم ${esc(NM[t.from])} للتذكير</button>`}<button class="btn sm" data-cp="${i}">نسخ الرسالة</button></div>`:''}</div>`}).join(''):`<p class="empty">${!tot?'لا توجد مصاريف بعد.':P.length?'اكتملت كل التحويلات ✓':'الجميع متساوون، لا حاجة لتحويلات.'}</p>`)
+  +(P.length?`<h3 style="margin:16px 0 4px;font-size:16px">تحويلات مكتملة</h3>`+P.slice().sort((p,q)=>q.ts-p.ts).map(p=>`<div class="tr done"><div class="who">${esc(NM[p.from])} حوّل <b>${sar(p.a)}</b> إلى ${esc(NM[p.to])}${p.ts?`<br><span class="note">${esc(dt(p.ts))}</span>`:''}</div><div>${isAdm()?`<button class="btn sm" data-undo="${esc(p.id)}">تراجع</button>`:'<span class="st ok">تم التحويل</span>'}</div></div>`).join(''):'');
+ $('endBox').innerHTML=ended()?`<div class="card lock"><h3>انتهت الرحلة — الملخص النهائي</h3><p style="margin:0 0 8px;color:#c8c2b3">أُقفلت المصاريف ${S.d.meta.at?'في '+esc(dt(S.d.meta.at)):''}. الإجمالي ${sar(tot)}.</p>${M.map(m=>{const x=b[m.k];return `<div class="row" style="padding:4px 0"><span class="sp">${esc(m.n)}</span><b style="color:${x.net<0?'#f08a72':x.net>0?'#5fc79a':'#eee'}">${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}</b></div>`}).join('')}${T.length?'<p style="margin:8px 0 0;color:#c8c2b3">'+T.map(t=>esc(NM[t.from])+' يحوّل إلى '+esc(NM[t.to])+': '+sar(t.a)).join('<br>')+'</p>':'<p style="margin:8px 0 0;color:#5fc79a">لا توجد تحويلات متبقية ✓</p>'}</div>`:'';
  $('log').innerHTML=S.d.log.length?S.d.log.map(l=>`<div>${esc(l.t)}<time>${esc(dt(l.ts))}</time></div>`).join(''):'<p class="empty">لا يوجد نشاط بعد.</p>';
  $('viewAs').innerHTML=S.admin?`<button class="btn sm" id="pvBtn">${S.preview?'رجوع لوضع المشرف':'معاينة شاشة الأعضاء'}</button> <button class="btn sm" id="outBtn">خروج المشرف من هذا الجهاز</button>`:'';
 }
 
 function summaryText(){
- const b=balances(S.d.exps),tot=S.d.exps.reduce((s,e)=>s+H(e),0);
+ const b=B(),tot=S.d.exps.reduce((s,e)=>s+H(e),0),P=PAYS();
  let s=`ملخص رحلة مكة والمدينة\nالإجمالي: ${sar(tot)}\n\n`;
  M.forEach(m=>{const x=b[m.k];s+=`${m.n} (${m.p}%): دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
- const T=settle(b);s+='\nالتحويلات:\n'+(T.length?T.map(t=>`${NM[t.from]} يحوّل إلى ${NM[t.to]}: ${sar(t.a)}${S.d.done[tk(t)]?' (تم)':''}`).join('\n'):'لا توجد');
+ const T=settle(b);s+='\nالتحويلات المتبقية:\n'+(T.length?T.map(t=>`${NM[t.from]} يحوّل إلى ${NM[t.to]}: ${sar(t.a)}`).join('\n'):'لا توجد');
+ if(P.length)s+='\n\nتحويلات مكتملة:\n'+P.map(p=>`${NM[p.from]} حوّل إلى ${NM[p.to]}: ${sar(p.a)} ✓`).join('\n');
  return s;
 }
 function csvText(){
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['التاريخ','التصنيف','الملاحظة','من دفع','المبلغ',...M.map(m=>'نصيب '+m.n)]];
  S.d.exps.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const s=sharesOf(e);rows.push([dt(e.ts),(CT[e.cat]||CT.other).n,e.note||'',NM[e.payer]||'',money(H(e)),...M.map(m=>money(s[m.k]))])});
- const b=balances(S.d.exps);rows.push([]);rows.push(['العضو','النسبة','دفع','نصيبه','الصافي']);
- M.forEach(m=>rows.push([m.n,m.p+'%',money(b[m.k].paid),money(b[m.k].share),money(b[m.k].net)]));
- rows.push([]);rows.push(['من','إلى','المبلغ','الحالة']);settle(b).forEach(t=>rows.push([NM[t.from],NM[t.to],money(t.a),S.d.done[tk(t)]?'تم':'بانتظار']));
+ const b=B();rows.push([]);rows.push(['العضو','النسبة','دفع','نصيبه','حوّل','استلم','الصافي المتبقي']);
+ M.forEach(m=>rows.push([m.n,m.p+'%',money(b[m.k].paid),money(b[m.k].share),money(b[m.k].sent),money(b[m.k].recv),money(b[m.k].net)]));
+ rows.push([]);rows.push(['من','إلى','المبلغ','الحالة']);settle(b).forEach(t=>rows.push([NM[t.from],NM[t.to],money(t.a),'بانتظار']));PAYS().forEach(p=>rows.push([NM[p.from],NM[p.to],money(p.a),'تم']));
  return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
 function showText(text,title){$('tTitle').textContent=title||'انسخ النص';$('tText').textContent=text;$('tdlg').showModal()}
 async function copy(text,title){try{await navigator.clipboard.writeText(text);bar('تم النسخ')}catch(e){showText(text,title)}}
 function exportCsv(){const u=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='رحلة-مكة-المدينة.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function exportPdf(){
- const ex=S.d.exps,b=balances(ex),tot=ex.reduce((s,e)=>s+H(e),0);
+ const ex=S.d.exps,b=B(),tot=ex.reduce((s,e)=>s+H(e),0);
  $('print').innerHTML=`<h1>ملخص رحلة مكة والمدينة</h1><p>الإجمالي: ${sar(tot)} · ${ex.length} مصروف · ${esc(dt(Date.now()))}${ended()?' · الرحلة منتهية':''}</p>
- <h2>الأرصدة</h2><table><tr><th>العضو</th><th>النسبة</th><th>دفع</th><th>نصيبه</th><th>الصافي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.p}%</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
- <h2>التحويلات</h2><table><tr><th>من</th><th>إلى</th><th>المبلغ</th><th>الحالة</th></tr>${settle(b).map(t=>`<tr><td>${esc(NM[t.from])}</td><td>${esc(NM[t.to])}</td><td>${sar(t.a)}</td><td>${S.d.done[tk(t)]?'تم':'بانتظار'}</td></tr>`).join('')}</table>
+ <h2>الأرصدة</h2><table><tr><th>العضو</th><th>النسبة</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.p}%</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
+ <h2>التحويلات</h2><table><tr><th>من</th><th>إلى</th><th>المبلغ</th><th>الحالة</th></tr>${settle(b).map(t=>`<tr><td>${esc(NM[t.from])}</td><td>${esc(NM[t.to])}</td><td>${sar(t.a)}</td><td>بانتظار</td></tr>`).join('')}${PAYS().map(p=>`<tr><td>${esc(NM[p.from])}</td><td>${esc(NM[p.to])}</td><td>${sar(p.a)}</td><td>تم</td></tr>`).join('')}</table>
  <h2>المصاريف</h2><table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>من دفع</th><th>المبلغ</th></tr>${ex.slice().sort((a,b)=>a.ts-b.ts).map(e=>`<tr><td>${esc(dt(e.ts))}</td><td>${esc((CT[e.cat]||CT.other).n)}</td><td>${esc(e.note||'')}</td><td>${esc(NM[e.payer]||'')}</td><td>${sar(H(e))}</td></tr>`).join('')}</table>`;
  window.print();
 }
@@ -416,7 +424,8 @@ document.addEventListener('click',async ev=>{
  if(t.id==='outBtn')return ask('خروج المشرف؟','سيُحذف مفتاح المشرف من هذا الجهاز، وتستطيع الدخول مجددًا برابط المشرف.',async()=>{ls.set('trip-admin',null);token=null;S.admin=false;render()});
  if(t.dataset.ed){const e=S.d.exps.find(x=>x.id===t.dataset.ed);if(e)openForm(e);return}
  if(t.dataset.del){const e=S.d.exps.find(x=>x.id===t.dataset.del);if(!e)return;const w=`${money(H(e))} ر.س - ${(CT[e.cat]||CT.other).n}`;return ask('حذف المصروف؟',w,()=>run(d=>{d.exps=d.exps.filter(x=>x.id!==e.id)},'حذف مصروف: '+w,'تم الحذف'))}
- if(t.dataset.tg){const tr=S.T[+t.dataset.tg];if(!tr)return;const k=tk(tr),on=!S.d.done[k],w=`${NM[tr.from]} إلى ${NM[tr.to]} (${money(tr.a)} ر.س)`;return run(d=>{d.done=d.done||{};if(on)d.done[k]=Date.now();else delete d.done[k]},on?`علّم تحويل ${w} «تم»`:`ألغى علامة «تم» لتحويل ${w}`,on?'تم تعليم التحويل':'أُلغيت العلامة')}
+ if(t.dataset.tg){const tr=S.T[+t.dataset.tg];if(!tr)return;const w=`${NM[tr.from]} إلى ${NM[tr.to]} (${money(tr.a)} ر.س)`;return run(d=>{d.pays.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),from:tr.from,to:tr.to,a:tr.a,ts:Date.now()})},`علّم تحويل ${w} «تم»`,'تم تسجيل التحويل')}
+ if(t.dataset.undo){const id=t.dataset.undo,p=PAYS().find(x=>x.id===id);if(!p)return;const w=`${NM[p.from]} إلى ${NM[p.to]} (${money(p.a)} ر.س)`;return ask('التراجع عن التحويل؟',w,()=>run(d=>{const q=d.pays.findIndex(x=>x.from===p.from&&x.to===p.to&&x.a===p.a&&x.ts===p.ts);if(q>=0)d.pays.splice(q,1)},`تراجع عن تحويل ${w}`,'تم التراجع'))}
  if(t.dataset.cp){const tr=S.T[+t.dataset.cp];if(tr)copy(waMsg(tr),'رسالة التذكير');return}
  if(t.dataset.ph||t.id==='phonesBtn'){$('pInputs').innerHTML=M.map(m=>`<label for="ph-${m.k}">${esc(m.n)}</label><input type="tel" id="ph-${m.k}" inputmode="tel" dir="ltr" value="${esc(S.phonesRaw[m.k]||'')}" placeholder="05xxxxxxxx">`).join('');$('pdlg').showModal();return}
  if(t.id==='csvBtn'||t.id==='csvBtn2')return exportCsv();
