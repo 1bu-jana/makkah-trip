@@ -13,6 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#101214);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#16181c,#eeece6);--mute:light-dark(#62666e,#a2a6ad);--line:light-dark(#e3dfd5,#2c3036);--dark:#14161a;--gold:#c9a24a;--green:#1f6b4f;--red:#b8412b;--pos:light-dark(#1f6b4f,#5fc79a);--neg:light-dark(#b8412b,#f08a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip;padding-bottom:170px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -23,6 +24,12 @@ header{background:var(--dark);color:#f4efe2;padding:18px 16px 0}
 header .wrap{padding:0}
 h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:0 0 4px;font-weight:700}
 header p{margin:0;color:#c8c2b3;font-size:14px}
+.dua{color:var(--gold)!important;font-size:17px!important;font-weight:700;margin-top:2px!important}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid #3a3e45;background:#1f2227;color:#f4efe2;display:grid;place-items:center;padding:0}
+.ib svg{width:22px;height:22px}
+.ib.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ib.spin svg{animation:none}}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px;color:#c8c2b3;margin-top:-6px}.stops span:nth-child(2){text-align:center}.stops span:last-child{text-align:end}
 .road{display:block;width:100%;height:70px;margin-top:8px}
 .badge{display:inline-block;background:var(--gold);color:#14161a;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;vertical-align:middle}
 .hero{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap;padding:14px 0 18px;border-top:1px solid #2c3036}
@@ -105,15 +112,18 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <div id="bar" role="status" aria-live="polite"></div>
 <header>
  <div class="wrap">
-  <div class="row"><h1 class="sp">رحلة مكة والمدينة</h1><span id="role" class="badge">عرض</span></div>
-  <p>مصاريف الطريق مقسّمة على أربعة بنسب 30% و30% و20% و20%</p>
+  <div class="row"><h1 class="sp">رحلة مكة والمدينة</h1><span id="role" class="badge">عرض</span>
+   <button class="ib" id="refBtn" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+   <button class="ib" id="thBtn" aria-label="الوضع الفاتح أو الداكن"><svg id="thIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></svg></button></div>
+  <p class="dua">تقبّل الله طاعتكم</p>
   <svg class="road" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true">
-   <path d="M10 52 C150 20 260 62 380 38 S540 20 590 34" fill="none" stroke="#3a3e45" stroke-width="10" stroke-linecap="round"/>
-   <path d="M10 52 C150 20 260 62 380 38 S540 20 590 34" fill="none" stroke="#c9a24a" stroke-width="2" stroke-dasharray="10 10"/>
-   <rect x="18" y="26" width="22" height="22" fill="#0b0c0e" stroke="#c9a24a" stroke-width="2"/><rect x="18" y="31" width="22" height="3" fill="#c9a24a"/>
-   <circle cx="575" cy="20" r="11" fill="#1f6b4f"/><rect x="563" y="20" width="24" height="14" fill="#1f6b4f"/><rect x="592" y="6" width="3" height="28" fill="#c8c2b3"/>
+   <path d="M590 40 C520 18 440 58 300 40 S120 22 12 44" fill="none" stroke="#3a3e45" stroke-width="10" stroke-linecap="round"/>
+   <path d="M590 40 C520 18 440 58 300 40 S120 22 12 44" fill="none" stroke="#c9a24a" stroke-width="2" stroke-dasharray="10 10"/>
+   <path d="M578 44V20" stroke="#8a6a3a" stroke-width="3"/><path d="M578 20c-10-6-16-2-18 4M578 20c10-6 16-2 18 4M578 20c-6-8-2-14 4-14M578 20c-8-2-12 4-12 10M578 20c8-2 12 4 12 10" fill="none" stroke="#3fa06f" stroke-width="3" stroke-linecap="round"/>
+   <rect x="289" y="22" width="22" height="22" fill="#0b0c0e" stroke="#c9a24a" stroke-width="2"/><rect x="289" y="27" width="22" height="3" fill="#c9a24a"/>
+   <circle cx="26" cy="28" r="11" fill="#1f6b4f"/><rect x="14" y="28" width="24" height="14" fill="#1f6b4f"/><rect x="4" y="14" width="3" height="28" fill="#c8c2b3"/>
   </svg>
-  <div class="row" style="justify-content:space-between;font-size:13px;color:#c8c2b3;margin-top:-6px"><span>المدينة المنورة</span><span>مكة المكرمة</span></div>
+  <div class="stops"><span>سيهات</span><span>مكة المكرمة</span><span>المدينة المنورة</span></div>
   <div class="hero">
    <div><small>إجمالي المصاريف</small><div class="big" id="hTotal">0 ر.س</div></div>
    <div style="text-align:end"><small id="hCount">لا توجد مصاريف بعد</small><small id="hState">جارٍ الاتصال…</small></div>
@@ -329,7 +339,7 @@ function render(){
  $('memberTools').classList.toggle('hide',isAdm());
  $('endBtn').textContent=ended()?'إعادة فتح الرحلة':'إنهاء الرحلة';
  $('endBtn').className='btn '+(ended()?'':'red');
- $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)} <span class="note">${m.p}%</span>${x.sent?`<br><span class="note">حوّل ${money(x.sent)}</span>`:''}${x.recv?`<br><span class="note">استلم ${money(x.recv)}</span>`:''}</td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
+ $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)}${x.sent?`<br><span class="note">حوّل ${money(x.sent)}</span>`:''}${x.recv?`<br><span class="note">استلم ${money(x.recv)}</span>`:''}</td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
  const bc=CATS.map(c=>({...c,v:ex.filter(e=>(CT[e.cat]?e.cat:'other')===c.k).reduce((s,e)=>s+H(e),0)})).filter(c=>c.v>0);
  let a=-Math.PI/2,svg='';
  if(!tot)svg='<circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" stroke-width="24"/>';
@@ -353,7 +363,7 @@ function render(){
 function summaryText(){
  const b=B(),tot=S.d.exps.reduce((s,e)=>s+H(e),0),P=PAYS();
  let s=`ملخص رحلة مكة والمدينة\nالإجمالي: ${sar(tot)}\n\n`;
- M.forEach(m=>{const x=b[m.k];s+=`${m.n} (${m.p}%): دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
+ M.forEach(m=>{const x=b[m.k];s+=`${m.n}: دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
  const T=settle(b);s+='\nالتحويلات المتبقية:\n'+(T.length?T.map(t=>`${NM[t.from]} يحوّل إلى ${NM[t.to]}: ${sar(t.a)}`).join('\n'):'لا توجد');
  if(P.length)s+='\n\nتحويلات مكتملة:\n'+P.map(p=>`${NM[p.from]} حوّل إلى ${NM[p.to]}: ${sar(p.a)} ✓`).join('\n');
  return s;
@@ -362,8 +372,8 @@ function csvText(){
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['التاريخ','التصنيف','الملاحظة','من دفع','المبلغ',...M.map(m=>'نصيب '+m.n)]];
  S.d.exps.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const s=sharesOf(e);rows.push([dt(e.ts),(CT[e.cat]||CT.other).n,e.note||'',NM[e.payer]||'',money(H(e)),...M.map(m=>money(s[m.k]))])});
- const b=B();rows.push([]);rows.push(['العضو','النسبة','دفع','نصيبه','حوّل','استلم','الصافي المتبقي']);
- M.forEach(m=>rows.push([m.n,m.p+'%',money(b[m.k].paid),money(b[m.k].share),money(b[m.k].sent),money(b[m.k].recv),money(b[m.k].net)]));
+ const b=B();rows.push([]);rows.push(['العضو','دفع','نصيبه','حوّل','استلم','الصافي المتبقي']);
+ M.forEach(m=>rows.push([m.n,money(b[m.k].paid),money(b[m.k].share),money(b[m.k].sent),money(b[m.k].recv),money(b[m.k].net)]));
  rows.push([]);rows.push(['من','إلى','المبلغ','الحالة']);settle(b).forEach(t=>rows.push([NM[t.from],NM[t.to],money(t.a),'بانتظار']));PAYS().forEach(p=>rows.push([NM[p.from],NM[p.to],money(p.a),'تم']));
  return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
@@ -373,7 +383,7 @@ function exportCsv(){const u=URL.createObjectURL(new Blob([csvText()],{type:'tex
 function exportPdf(){
  const ex=S.d.exps,b=B(),tot=ex.reduce((s,e)=>s+H(e),0);
  $('print').innerHTML=`<h1>ملخص رحلة مكة والمدينة</h1><p>الإجمالي: ${sar(tot)} · ${ex.length} مصروف · ${esc(dt(Date.now()))}${ended()?' · الرحلة منتهية':''}</p>
- <h2>الأرصدة</h2><table><tr><th>العضو</th><th>النسبة</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.p}%</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
+ <h2>الأرصدة</h2><table><tr><th>العضو</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
  <h2>التحويلات</h2><table><tr><th>من</th><th>إلى</th><th>المبلغ</th><th>الحالة</th></tr>${settle(b).map(t=>`<tr><td>${esc(NM[t.from])}</td><td>${esc(NM[t.to])}</td><td>${sar(t.a)}</td><td>بانتظار</td></tr>`).join('')}${PAYS().map(p=>`<tr><td>${esc(NM[p.from])}</td><td>${esc(NM[p.to])}</td><td>${sar(p.a)}</td><td>تم</td></tr>`).join('')}</table>
  <h2>المصاريف</h2><table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>من دفع</th><th>المبلغ</th></tr>${ex.slice().sort((a,b)=>a.ts-b.ts).map(e=>`<tr><td>${esc(dt(e.ts))}</td><td>${esc((CT[e.cat]||CT.other).n)}</td><td>${esc(e.note||'')}</td><td>${esc(NM[e.payer]||'')}</td><td>${sar(H(e))}</td></tr>`).join('')}</table>`;
  window.print();
@@ -459,6 +469,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r
 function notify(text){bar(text);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
  try{if(window.Notification&&Notification.permission==='granted'){if(swReg)swReg.showNotification('مصاريف الرحلة',{body:text,icon:'icon-192.png',lang:'ar',dir:'rtl'});else new Notification('مصاريف الرحلة',{body:text})}}catch(e){}}
 
+/* theme + refresh */
+const SUN='<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+function theme(t){const dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(t)document.documentElement.dataset.theme=t;$('thIco').innerHTML=dark?SUN:MOON;document.querySelector('meta[name=theme-color]').content='#14161a'}
+theme(ls.get('trip-theme'));
+$('thBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';ls.set('trip-theme',n);theme(n)};
+$('refBtn').onclick=()=>{$('refBtn').classList.add('spin');location.reload()};
 /* start */
 route();render();
 (async()=>{
