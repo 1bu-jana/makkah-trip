@@ -353,7 +353,7 @@ function render(){
  $('memberTools').classList.toggle('hide',isAdm());
  $('endBtn').textContent=ended()?'إعادة فتح الرحلة':'إنهاء الرحلة';
  $('endBtn').className='btn '+(ended()?'':'red');
- $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)}${x.sent?`<br><span class="note">حوّل ${money(x.sent)}</span>`:''}${x.recv?`<br><span class="note">استلم ${money(x.recv)}</span>`:''}</td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
+ $('balBody').innerHTML=M.map(m=>{const x=b[m.k];return `<tr><td>${esc(m.n)} <span class="note">${m.p}%</span>${x.sent?`<br><span class="note">حوّل ${money(x.sent)}</span>`:''}${x.recv?`<br><span class="note">استلم ${money(x.recv)}</span>`:''}</td><td class="n">${money(x.paid)}</td><td class="n">${money(x.share)}</td><td class="n ${x.net>0?'pos':x.net<0?'neg':''}">${x.net>0?'+':''}${money(x.net)}</td></tr>`}).join('');
  const bc=CATS.map(c=>({...c,v:ex.filter(e=>(CT[e.cat]?e.cat:'other')===c.k).reduce((s,e)=>s+H(e),0)})).filter(c=>c.v>0);
  let a=-Math.PI/2,svg='';
  if(!tot)svg='<circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" stroke-width="24"/>';
@@ -377,7 +377,7 @@ function render(){
 function summaryText(){
  const b=B(),tot=S.d.exps.reduce((s,e)=>s+H(e),0),P=PAYS();
  let s=`ملخص حملة البر والمكشات 1448\nالإجمالي: ${sar(tot)}\n\n`;
- M.forEach(m=>{const x=b[m.k];s+=`${m.n}: دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
+ M.forEach(m=>{const x=b[m.k];s+=`${m.n} (${m.p}%): دفع ${sar(x.paid)}، نصيبه ${sar(x.share)}، ${x.net<0?'عليه '+sar(-x.net):x.net>0?'له '+sar(x.net):'متساوٍ'}\n`});
  const T=settle(b);s+='\nالتحويلات المتبقية:\n'+(T.length?T.map(t=>`${NM[t.from]} يحوّل إلى ${NM[t.to]}: ${sar(t.a)}`).join('\n'):'لا توجد');
  if(P.length)s+='\n\nتحويلات مكتملة:\n'+P.map(p=>`${NM[p.from]} حوّل إلى ${NM[p.to]}: ${sar(p.a)} ✓`).join('\n');
  return s;
@@ -386,8 +386,8 @@ function csvText(){
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  const rows=[['التاريخ','التصنيف','الملاحظة','من دفع','المبلغ',...M.map(m=>'نصيب '+m.n)]];
  S.d.exps.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const s=sharesOf(e);rows.push([dt(e.ts),(CT[e.cat]||CT.other).n,e.note||'',NM[e.payer]||'',money(H(e)),...M.map(m=>money(s[m.k]))])});
- const b=B();rows.push([]);rows.push(['العضو','دفع','نصيبه','حوّل','استلم','الصافي المتبقي']);
- M.forEach(m=>rows.push([m.n,money(b[m.k].paid),money(b[m.k].share),money(b[m.k].sent),money(b[m.k].recv),money(b[m.k].net)]));
+ const b=B();rows.push([]);rows.push(['العضو','النسبة','دفع','نصيبه','حوّل','استلم','الصافي المتبقي']);
+ M.forEach(m=>rows.push([m.n,m.p+'%',money(b[m.k].paid),money(b[m.k].share),money(b[m.k].sent),money(b[m.k].recv),money(b[m.k].net)]));
  rows.push([]);rows.push(['من','إلى','المبلغ','الحالة']);settle(b).forEach(t=>rows.push([NM[t.from],NM[t.to],money(t.a),'بانتظار']));PAYS().forEach(p=>rows.push([NM[p.from],NM[p.to],money(p.a),'تم']));
  return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
@@ -397,7 +397,7 @@ function exportCsv(){const u=URL.createObjectURL(new Blob([csvText()],{type:'tex
 function exportPdf(){
  const ex=S.d.exps,b=B(),tot=ex.reduce((s,e)=>s+H(e),0);
  $('print').innerHTML=`<h1>ملخص حملة البر والمكشات 1448</h1><p>الإجمالي: ${sar(tot)} · ${ex.length} مصروف · ${esc(dt(Date.now()))}${ended()?' · الرحلة منتهية':''}</p>
- <h2>الأرصدة</h2><table><tr><th>العضو</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
+ <h2>الأرصدة</h2><table><tr><th>العضو</th><th>النسبة</th><th>دفع</th><th>نصيبه</th><th>حوّل</th><th>استلم</th><th>الصافي المتبقي</th></tr>${M.map(m=>`<tr><td>${esc(m.n)}</td><td>${m.p}%</td><td>${money(b[m.k].paid)}</td><td>${money(b[m.k].share)}</td><td>${money(b[m.k].sent)}</td><td>${money(b[m.k].recv)}</td><td>${money(b[m.k].net)}</td></tr>`).join('')}</table>
  <h2>التحويلات</h2><table><tr><th>من</th><th>إلى</th><th>المبلغ</th><th>الحالة</th></tr>${settle(b).map(t=>`<tr><td>${esc(NM[t.from])}</td><td>${esc(NM[t.to])}</td><td>${sar(t.a)}</td><td>بانتظار</td></tr>`).join('')}${PAYS().map(p=>`<tr><td>${esc(NM[p.from])}</td><td>${esc(NM[p.to])}</td><td>${sar(p.a)}</td><td>تم</td></tr>`).join('')}</table>
  <h2>المصاريف</h2><table><tr><th>التاريخ</th><th>التصنيف</th><th>ملاحظة</th><th>من دفع</th><th>المبلغ</th></tr>${ex.slice().sort((a,b)=>a.ts-b.ts).map(e=>`<tr><td>${esc(dt(e.ts))}</td><td>${esc((CT[e.cat]||CT.other).n)}</td><td>${esc(e.note||'')}</td><td>${esc(NM[e.payer]||'')}</td><td>${sar(H(e))}</td></tr>`).join('')}</table>`;
  window.print();
