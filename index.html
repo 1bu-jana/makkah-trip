@@ -124,7 +124,10 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <main class="wrap">
  <section id="v-home">
   <div id="endBox"></div>
-  <div class="card hide" id="notifCard"><div class="row"><span class="sp">فعّل تنبيه الجوال عند إضافة مصروف</span><button class="btn sm dk" id="notifBtn">تفعيل التنبيهات</button></div><div class="note" id="notifNote"></div></div>
+  <div class="card hide" id="notifCard"><div class="row"><span class="sp">فعّل تنبيه الجوال عند إضافة مصروف</span><button class="btn sm dk" id="notifBtn">تفعيل التنبيهات</button></div><div class="note" id="notifNote"></div>
+   <div id="pushBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><b>تنبيه حتى والتطبيق مقفل</b>
+    <p class="note" style="margin:4px 0 8px">اشترك مرة واحدة في قناة الرحلة على موقع ntfy (مجاني وبدون حساب): افتح الرابط، اضغط «Subscribe» ثم فعّل الإشعارات. على الآيفون أضف صفحة ntfy للشاشة الرئيسية أولًا.</p>
+    <div class="row"><a class="btn sm dk" id="ntfyLink" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">فتح قناة التنبيهات</a><button class="btn sm" id="pushDone">تم، أخفِ هذا</button></div></div></div>
   <h2>أرصدة الأعضاء</h2>
   <div class="card"><table><thead><tr><th>العضو</th><th class="n">دفع</th><th class="n">نصيبه</th><th class="n">الصافي</th></tr></thead><tbody id="balBody"></tbody></table>
    <p class="note" style="margin:8px 0 0">الصافي الموجب: له مبلغ عند الآخرين. السالب: عليه أن يحوّل.</p></div>
@@ -241,6 +244,9 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 
 /* ---- GitHub storage ---- */
 const OWNER='1bu-jana',REPO='makkah-trip',BR='data',FILE='data.json';
+const NTFY='https://ntfy.sh',TOPIC='makkah-trip-d34x83g6kak0crnzp25iy07a';
+const VIEW_URL=location.origin+location.pathname;
+function publish(t){try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:TOPIC,title:'مصاريف الرحلة',message:'أبو جنى '+t,click:VIEW_URL,tags:['moneybag']})}).catch(()=>{})}catch(e){}}
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const EMPTY=()=>({exps:[],log:[],done:{},meta:{}});
 let token=null,sha=null;
@@ -254,8 +260,8 @@ let lastSeen=Number(ls.get('trip-seen'))||0;
 const isAdm=()=>S.admin&&!S.preview;
 const ended=()=>!!S.d.meta.ended;
 
-async function pull(){
- const r=await fetch(`${API}/contents/${FILE}?ref=${BR}`,{cache:'no-cache',headers:hdr()});
+async function pull(bust){
+ const r=await fetch(`${API}/contents/${FILE}?ref=${BR}`+(bust?'&t='+Date.now():''),{cache:'no-cache',headers:hdr()});
  if(r.status===404){if(!S.loaded)apply(EMPTY());return}
  if(!r.ok)throw r.status;
  const j=await r.json();
@@ -287,7 +293,7 @@ async function commit(fn,logText){
   d.log.unshift({t:'أبو جنى '+logText,ts:Date.now()});d.log=d.log.slice(0,300);
   const body={message:logText.slice(0,70),content:enc(JSON.stringify(d,null,1)),branch:BR};if(sha)body.sha=sha;
   const r=await fetch(`${API}/contents/${FILE}`,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(r.ok){const j=await r.json();sha=j.content.sha;S.d=d;render();return}
+  if(r.ok){const j=await r.json();sha=j.content.sha;S.d=d;render();publish(logText);return}
   if(r.status===409||r.status===422){sha=null;continue}
   throw r.status;
  }
@@ -451,17 +457,35 @@ function notify(text){bar(text);try{navigator.vibrate&&navigator.vibrate(120)}ca
 route();render();
 (async()=>{
  if(token){try{const r=await fetch(API,{headers:hdr()});const j=r.ok?await r.json():null;S.admin=!!j?.permissions?.push;if(!S.admin){bar('مفتاح المشرف غير صالح على هذا الجهاز');}}catch(e){S.admin=true}}
- if(!S.admin&&'Notification' in window&&Notification.permission==='default')$('notifCard').classList.remove('hide');
+ $('ntfyLink').href=NTFY+'/'+TOPIC;
+ if(!S.admin){
+  const canAsk='Notification' in window&&Notification.permission==='default';
+  $('notifBtn').classList.toggle('hide',!canAsk);
+  if(!canAsk)$('notifCard').querySelector('.row').classList.add('hide');
+  if(canAsk||ls.get('trip-push-done')!=='1')$('notifCard').classList.remove('hide');
+  if(ls.get('trip-push-done')==='1')$('pushBox').classList.add('hide');
+  $('pushDone').onclick=()=>{ls.set('trip-push-done','1');$('pushBox').classList.add('hide');if(!canAsk||Notification.permission!=='default')$('notifCard').classList.add('hide')};
+ }
  render();
- let fails=0,limited=false;
+ let fails=0,limited=false,live=false;
+ const status=()=>$('hState').textContent=live?'متصل · تحديث فوري':'متصل · يتحدث تلقائيًا';
+ // instant updates: a signal through ntfy, then fetch fresh data from GitHub (bypassing the cache)
+ const fresh=async()=>{const before=sha;try{await pull(true)}catch(e){}if(sha===before)setTimeout(()=>pull(true).catch(()=>{}),3000)};
+ if(!S.admin&&'EventSource' in window){
+  try{const es=new EventSource(NTFY+'/'+TOPIC+'/sse');
+   es.onopen=()=>{live=true;status()};
+   es.onerror=()=>{live=false};
+   es.onmessage=ev=>{let m=null;try{m=JSON.parse(ev.data)}catch(e){}if(m&&m.event==='message')fresh()};
+  }catch(e){}
+ }
  const tick=async()=>{
-  try{await pull();fails=0;limited=false;$('hState').textContent='متصل · يتحدث تلقائيًا'}
+  try{await pull();fails=0;limited=false;status()}
   catch(e){fails++;if(e===403||e===429){limited=true;$('hState').textContent='ضغط على الخادم، التحديث أبطأ قليلًا'}else if(fails>1)$('hState').textContent='لا يوجد اتصال — نحاول مجددًا'}
-  const base=document.hidden?30000:(S.admin?15000:8000);
+  const base=document.hidden?30000:S.admin?15000:live?20000:8000;
   setTimeout(tick,limited?60000:base);
  };
  tick();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull().catch(()=>{})});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 })();
 }
 </script>
